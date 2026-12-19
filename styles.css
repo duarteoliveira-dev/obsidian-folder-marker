@@ -52,7 +52,7 @@
 	width: 4px;
 	height: calc(1.1em + 2px);
 	border-radius: 4px 0 0 4px;
-	background-color: var(--folder-chips-level1, #ffffff);
+	background-color: var(--folder-chips-level1, #0000ff);
 }
 
 /* Level 2 and deeper: smaller and lighter, in the top-level folder's color. */

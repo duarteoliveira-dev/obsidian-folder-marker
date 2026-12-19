@@ -64,6 +64,10 @@ export default class FolderMarkerPlugin extends Plugin {
 		if (typeof this.settings.autoCloseFolders !== 'boolean') {
 			this.settings.autoCloseFolders = DEFAULT_SETTINGS.autoCloseFolders;
 		}
+		const idx = this.settings.folderColorIndex as unknown;
+		if (typeof idx !== 'object' || idx === null || Array.isArray(idx)) {
+			this.settings.folderColorIndex = {};
+		}
 		if (!NOTE_MARKS.includes(this.settings.noteMark)) {
 			this.settings.noteMark = DEFAULT_SETTINGS.noteMark;
 		}

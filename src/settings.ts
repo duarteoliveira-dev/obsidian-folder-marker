@@ -1,4 +1,5 @@
-import { App, PluginSettingTab, SettingDefinitionItem } from 'obsidian';
+import { App, Notice, PluginSettingTab, SettingDefinitionItem } from 'obsidian';
+import { ConfirmModal } from './confirm-modal';
 import FolderMarkerPlugin from './main';
 
 export type NoteMark = 'none' | 'icon' | 'bullet' | 'underscore';
@@ -10,15 +11,18 @@ export interface FolderMarkerSettings {
 	noteMark: NoteMark;
 	autoReveal: boolean;
 	autoCloseFolders: boolean;
+	/** Color slot of each first-level folder, so colors stay put when folders move. */
+	folderColorIndex: Record<string, number>;
 }
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 export const DEFAULT_SETTINGS: FolderMarkerSettings = {
-	chipColorLevel1: '#ffffff',
+	chipColorLevel1: '#0000ff',
 	noteMark: 'bullet',
 	autoReveal: false,
 	autoCloseFolders: false,
+	folderColorIndex: {},
 };
 
 export class FolderMarkerSettingTab extends PluginSettingTab {
@@ -35,6 +39,15 @@ export class FolderMarkerSettingTab extends PluginSettingTab {
 				name: 'First folder color',
 				desc: 'Color of the chip on the first folder. The other first-level folders get automatic colors derived from it.',
 				control: { type: 'color', key: 'chipColorLevel1' },
+			},
+			{
+				name: 'Reset marker colors',
+				desc: 'Keep the first folder color and reassign automatic colors to all other folders, at every level.',
+				render: (setting) => {
+					setting.addButton((button) =>
+						button.setButtonText('Reset').onClick(() => this.confirmReset()),
+					);
+				},
 			},
 			{
 				name: 'Note mark',
@@ -61,6 +74,24 @@ export class FolderMarkerSettingTab extends PluginSettingTab {
 				control: { type: 'toggle', key: 'autoCloseFolders' },
 			},
 		];
+	}
+
+	private confirmReset() {
+		new ConfirmModal(
+			this.app,
+			'Reset marker colors',
+			'Reassign the automatic colors of all folders? The first folder color is kept.',
+			'Reset',
+			() => this.resetColors(),
+		).open();
+	}
+
+	private resetColors() {
+		const settings = this.plugin.settings;
+		settings.folderColorIndex = {};
+		this.plugin.chips.setColor(settings.chipColorLevel1);
+		this.plugin.saveSettingsDebounced();
+		new Notice('Marker colors reset.');
 	}
 
 	setControlValue(key: string, value: unknown): void {

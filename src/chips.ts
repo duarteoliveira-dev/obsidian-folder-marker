@@ -1,4 +1,5 @@
-import { Plugin } from 'obsidian';
+import { TAbstractFile, TFolder } from 'obsidian';
+import type FolderMarkerPlugin from './main';
 import { colorForIndex } from './colors';
 import type { NoteMark } from './settings';
 
@@ -21,10 +22,10 @@ const FILE_CLASSES = [
 export class FolderChips {
 	private observer: MutationObserver | null = null;
 	private scheduled = false;
-	private color = '#ffffff';
+	private color = '#0000ff';
 	private noteMark: NoteMark = 'bullet';
 
-	constructor(private plugin: Plugin) {}
+	constructor(private plugin: FolderMarkerPlugin) {}
 
 	start() {
 		const { workspace } = this.plugin.app;
@@ -32,6 +33,45 @@ export class FolderChips {
 			workspace.on('layout-change', () => this.attach()),
 		);
 		workspace.onLayoutReady(() => this.attach());
+
+		const { vault } = this.plugin.app;
+		this.plugin.registerEvent(
+			vault.on('rename', (file, oldPath) => this.onRename(file, oldPath)),
+		);
+		this.plugin.registerEvent(
+			vault.on('delete', (file) => {
+				if (file instanceof TFolder && this.slots[file.path] !== undefined) {
+					delete this.slots[file.path];
+					this.plugin.saveSettingsDebounced();
+				}
+			}),
+		);
+	}
+
+	private get slots() {
+		return this.plugin.settings.folderColorIndex;
+	}
+
+	/** A renamed or moved first-level folder keeps its color slot. */
+	private onRename(file: TAbstractFile, oldPath: string) {
+		if (!(file instanceof TFolder)) return;
+		const slot = this.slots[oldPath];
+		if (slot === undefined) return;
+		delete this.slots[oldPath];
+		if (!file.path.includes('/')) this.slots[file.path] = slot;
+		this.plugin.saveSettingsDebounced();
+	}
+
+	/** Slot of a first-level folder: kept once assigned, else the lowest free one. */
+	private slotFor(path: string): number {
+		const known = this.slots[path];
+		if (known !== undefined) return known;
+		const used = new Set(Object.values(this.slots));
+		let slot = 0;
+		while (used.has(slot)) slot++;
+		this.slots[path] = slot;
+		this.plugin.saveSettingsDebounced();
+		return slot;
 	}
 
 	stop() {
@@ -87,7 +127,7 @@ export class FolderChips {
 		this.plugin.app.workspace
 			.getLeavesOfType('file-explorer')
 			.forEach((leaf) => {
-				// Level 1 folders in explorer order; they precede their children in the DOM.
+				// Level 1 folders precede their children in the DOM.
 				const level1Colors = new Map<string, string>();
 				leaf.view.containerEl
 					.querySelectorAll<HTMLElement>('.nav-folder-title[data-path]')
@@ -99,7 +139,7 @@ export class FolderChips {
 						let color2: string | undefined;
 
 						if (level === 1) {
-							color1 = colorForIndex(this.color, level1Colors.size);
+							color1 = colorForIndex(this.color, this.slotFor(path));
 							level1Colors.set(path, color1);
 						} else if (level >= 2) {
 							color2 = parts[0] ? level1Colors.get(parts[0]) : undefined;
