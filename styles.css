@@ -38,6 +38,14 @@
 	text-align: left;
 }
 
+/* Plugins such as Flexplorer add indicators (sort, pin) to the row with their own order;
+   keep them after the name, at the right end of the row, as without the chips. */
+[data-type='file-explorer'] .tree-item .nav-folder-title.folder-chips-level1 > .fp-indicator,
+[data-type='file-explorer'] .tree-item .nav-folder-title.folder-chips-level2 > .fp-indicator {
+	order: 3;
+	margin-left: auto;
+}
+
 /* Some themes right-align or space out folder rows; keep chip, caret and name together on the left. */
 .nav-folder-title.folder-chips-level1,
 .nav-folder-title.folder-chips-level2 {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+
+- Keep the Flexplorer sort and pin icons at the right end of the folder row, so they no longer add a gap between the caret and the folder name.
+
 ## 1.1.0
 
 ### Added
